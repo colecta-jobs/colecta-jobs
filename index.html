@@ -262,6 +262,12 @@ $('send').addEventListener('click',()=>{
     : 'No soy staff: transferencia a Banco Familiar, cuenta JOBS 22-3229987.';
   const cierre = staff ? '' : '\n\nAdjunto mi comprobante de transferencia.';
   const msg=`Colecta solidaria Jobs\n\nNombre: ${nombre}\nContacto: ${tel}\n\nMis combos:\n${lines.join('\n')}\n\nTotal: ${gs(total)}\nForma de pago: ${pago}${cierre}`;
+  try{
+    fetch('https://script.google.com/macros/s/AKfycbz3yAz40MVZwaD3ZcEC-md0yVuSVpOG-PTX58ap79dVkt0FNCMkQS4jOO81cb4ycd50XA/exec',{
+      method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({nombre,tel,staff,productos:P.filter(x=>q[x.id]).map(x=>`${q[x.id]} × ${x.n}`).join('; '),total})
+    }).catch(()=>{});
+  }catch(e){}
   $('msg').textContent=msg;
   $('wa').href='https://wa.me/595985105929?text='+encodeURIComponent(msg);
   $('doneBank').hidden = staff;
