@@ -116,10 +116,12 @@ label.f input.bad{border-color:#d32f2f;box-shadow:0 0 0 1px #d32f2f}.req{color:#
         <p class="note" style="margin:0 0 14px">Los campos con <span class="req">*</span> son obligatorios.</p>
         <label class="f">Nombre y apellido <span class="req">*</span><input id="nombre" autocomplete="name" required></label>
         <label class="f">Número de contacto <span class="req">*</span><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxx" required></label>
-        <h3>¿Sos miembro del staff de Jobs?</h3>
+        <label class="f">Cédula de identidad <span class="req">*</span><input id="ci" inputmode="numeric" autocomplete="off" placeholder="Ej.: 1234567" required></label>
+        <h3>¿Sos staff o embajador/a de Jobs?</h3>
         <div class="opts">
           <label class="opt"><input type="radio" name="staff" value="si"><span>Sí, soy parte del staff<small>Pagás con descuento de tu salario a fin de mes</small></span></label>
-          <label class="opt"><input type="radio" name="staff" value="no"><span>No, no soy parte del staff<small>Pagás por transferencia bancaria</small></span></label>
+          <label class="opt"><input type="radio" name="staff" value="emb"><span>Soy embajador/a<small>Pagás con descuento de tu salario a fin de mes</small></span></label>
+          <label class="opt"><input type="radio" name="staff" value="no"><span>No, no soy parte del staff ni embajador/a<small>Pagás por transferencia bancaria</small></span></label>
         </div>
         <div class="pay" id="paySi">
           <label class="opt"><input type="checkbox" id="autorizo"><span>Autorizo que el monto total de mi aporte se descuente de mi salario a fin de mes.</span></label>
@@ -195,10 +197,10 @@ footer{background:#151350;color:#d9d8ee;padding:30px 20px;font-size:14px;text-al
             <div class="row"><span>RUC</span><b>80014733-2</b><button type="button" class="copy" data-c="80014733-2">Copiar</button></div>
       <div class="row"><span>Cuenta</span><b>22-3229987</b><button type="button" class="copy" data-c="22-3229987">Copiar</button></div>
     </div>
-    <details><summary>Ver el mensaje que se envía</summary><pre id="msg"></pre></details>
+    <details id="waDet"><summary>Ver el mensaje que se envía</summary><pre id="msg"></pre></details>
     <a class="wa" id="wa" href="#" target="_blank" rel="noopener"></a>
     <div class="row2"><button type="button" id="copyMsg">Copiar mensaje</button><button type="button" id="close">Volver</button></div>
-    <p class="note" style="margin:0">Si WhatsApp no se abre, copiá el mensaje y mandalo al 0985 105929.</p>
+    <p class="note" id="waNote" style="margin:0">Si WhatsApp no se abre, copiá el mensaje y mandalo al 0985 105929.</p>
   </div>
 </div>
 
@@ -251,7 +253,7 @@ $('grid').addEventListener('click', e=>{
 });
 document.querySelectorAll('input[name=staff]').forEach(r=>r.addEventListener('change',()=>{
   const v=document.querySelector('input[name=staff]:checked').value;
-  $('paySi').classList.toggle('show',v==='si'); $('payNo').classList.toggle('show',v==='no');
+  $('paySi').classList.toggle('show',v==='si'||v==='emb'); $('payNo').classList.toggle('show',v==='no');
 }));
 async function copy(text, btn){
   try{ await navigator.clipboard.writeText(text); const o=btn.textContent; btn.textContent='¡Copiado!'; setTimeout(()=>btn.textContent=o,1600);}catch(e){ btn.textContent='Copialo a mano'; }
@@ -262,35 +264,43 @@ function fail(t){ $('err').textContent=t; $('err').classList.add('show'); }
 $('send').addEventListener('click',()=>{
   $('err').classList.remove('show');
   const total=render();
-  const nombre=$('nombre').value.trim(), tel=$('tel').value.trim();
+  const nombre=$('nombre').value.trim(), tel=$('tel').value.trim(), ci=$('ci').value.trim();
   const s=document.querySelector('input[name=staff]:checked');
   if(!total) return fail('Elegí al menos un producto.');
   $('nombre').classList.toggle('bad',!nombre);
   const telOk = tel.replace(/\D/g,'').length>=6;
   $('tel').classList.toggle('bad',!telOk);
+  const ciOk = ci.replace(/\D/g,'').length>=5;
+  $('ci').classList.toggle('bad',!ciOk);
   if(!nombre){ $('nombre').focus(); return fail('Completá tu nombre y apellido: es obligatorio.'); }
   if(!telOk){ $('tel').focus(); return fail('Completá un número de contacto válido: es obligatorio.'); }
-  if(!s) return fail('Indicá si sos parte del staff de Jobs.');
-  if(s.value==='si' && !$('autorizo').checked) return fail('Marcá la autorización de descuento de salario.');
+  if(!ciOk){ $('ci').focus(); return fail('Completá tu número de cédula de identidad: es obligatorio.'); }
+  if(!s) return fail('Indicá si sos parte del staff de Jobs, embajador/a o ninguno.');
+  if((s.value==='si'||s.value==='emb') && !$('autorizo').checked) return fail('Marcá la autorización de descuento de salario.');
   if(s.value==='no' && !$('compromiso').checked) return fail('Marcá el compromiso de transferencia.');
   const lines=P.filter(x=>q[x.id]).map(x=>`• ${q[x.id]} × ${x.n} (${gs(x.p)}) = ${gs(q[x.id]*x.p)}`);
-  const staff = s.value==='si';
+  const staff = s.value==='si', emb = s.value==='emb';
+  const tipo = staff ? 'Staff' : emb ? 'Embajador/a' : 'No staff';
   const pago = staff
     ? 'Staff de Jobs: autorizo el descuento de salario a fin de mes.'
     : 'No soy staff: transferencia a Banco Familiar, cuenta JOBS 22-3229987.';
   const cierre = staff ? '' : '\n\nAdjunto mi comprobante de transferencia.';
-  const msg=`Colecta solidaria Jobs\n\nNombre: ${nombre}\nContacto: ${tel}\n\nMis combos:\n${lines.join('\n')}\n\nTotal: ${gs(total)}\nForma de pago: ${pago}${cierre}`;
+  const msg=`Colecta solidaria Jobs\n\nNombre: ${nombre}\nCédula: ${ci}\nContacto: ${tel}\n\nMis combos:\n${lines.join('\n')}\n\nTotal: ${gs(total)}\nForma de pago: ${pago}${cierre}`;
   try{
     fetch('https://script.google.com/macros/s/AKfycbz3yAz40MVZwaD3ZcEC-md0yVuSVpOG-PTX58ap79dVkt0FNCMkQS4jOO81cb4ycd50XA/exec',{
       method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},
-      body:JSON.stringify({nombre,tel,staff,productos:P.filter(x=>q[x.id]).map(x=>`${q[x.id]} × ${x.n}`).join('; '),total})
+      body:JSON.stringify({nombre,ci,tel,tipo,staff,productos:P.filter(x=>q[x.id]).map(x=>`${q[x.id]} × ${x.n}`).join('; '),total})
     }).catch(()=>{});
   }catch(e){}
   $('msg').textContent=msg;
   $('wa').href='https://wa.me/595985105929?text='+encodeURIComponent(msg);
-  $('doneBank').hidden = staff;
+  $('doneBank').hidden = staff || emb;
   $('doneAmt').textContent = gs(total);
-  if(staff){
+  for(const id of ['waDet','wa','copyMsg','waNote']) $(id).hidden = emb;
+  if(emb){
+    $('doneT').textContent='¡Gracias por tu aporte!';
+    $('doneP').textContent=`Tu aporte de ${gs(total)} quedó registrado. El monto se descuenta de tu salario a fin de mes. No necesitás enviar nada por WhatsApp.`;
+  } else if(staff){
     $('doneT').textContent='¡Último paso!';
     $('doneP').textContent='Enviá tu pedido por WhatsApp para registrarlo. El monto se descuenta de tu salario a fin de mes.';
     $('wa').textContent='Enviar mi pedido por WhatsApp';
@@ -300,7 +310,7 @@ $('send').addEventListener('click',()=>{
     $('wa').textContent='Abrir WhatsApp para enviar el comprobante';
   }
   $('done').classList.add('show');
-  $('wa').focus();
+  (emb ? $('close') : $('wa')).focus();
 });
 $('copyMsg').addEventListener('click',e=>copy($('msg').textContent,e.currentTarget));
 $('close').addEventListener('click',()=>$('done').classList.remove('show'));
