@@ -1,9 +1,9 @@
-# Colecta solidaria Jobs
+﻿# Colecta solidaria Jobs
 
 Landing tipo tienda para la colecta solidaria de la Red JOBS a favor de las familias afectadas por las lluvias y la crecida del río.
 
 ## Qué hace
-- Muestra 5 combos (pañales, toallitas, agua, alimentos no perecederos, construcción) con botones − / + y total automático (más el ×2 de Jobs).
+- Muestra 5 combos (pañales, toallitas, agua, alimentos no perecederos, construcción) con botones − / + y total automático.
 - Pide nombre y teléfono (obligatorios) y si la persona es staff de Jobs.
   - Staff: autoriza descuento de salario y envía el pedido por WhatsApp.
   - No staff: ve los datos de transferencia (Banco Familiar, JOBS 22-3229987) y abre WhatsApp para enviar el comprobante.
